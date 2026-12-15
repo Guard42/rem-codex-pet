@@ -1,0 +1,4 @@
+Pillow==12.2.0
+numpy==2.3.2
+numba==0.63.1
+opencv-python==5.0.0.93

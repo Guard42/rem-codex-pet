@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Rem & Little Helper · 动作预览</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #10162a;
+      color: #eff5ff;
+      font:
+        15px/1.6 "Segoe UI",
+        "Microsoft YaHei",
+        sans-serif;
+    }
+    main {
+      width: min(94%, 860px);
+      margin: 5vh auto;
+    }
+    header,
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      font-size: clamp(23px, 5vw, 36px);
+      font-weight: 600;
+      line-height: 1.2;
+      margin: 6px 0 22px;
+      letter-spacing: -0.04em;
+    }
+    small {
+      color: #9bc6ff;
+      letter-spacing: 0.16em;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      background: #1e2944;
+      border: 1px solid #354260;
+      padding: 7px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #83f1ec;
+    }
+    button[aria-pressed="true"] {
+      background: #9cebea;
+      color: #14233b;
+      border-color: #9cebea;
+    }
+    section {
+      background: radial-gradient(ellipse at center, #334679, #182039);
+      border-radius: 26px;
+      min-height: 340px;
+      height: 49vh;
+      max-height: 500px;
+      display: grid;
+      place-items: center;
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+    }
+    section.light {
+      background: #e1e8fc;
+      color: #20355e;
+    }
+    #actor {
+      width: 192px;
+      height: 208px;
+      background: url(rem-little-helper/spritesheet.webp) no-repeat;
+      background-size: 1536px 3536px;
+      transform: scale(1.4);
+      pointer-events: none;
+    }
+    #label {
+      position: absolute;
+      bottom: 12px;
+      font-size: 14px;
+      opacity: 0.85;
+    }
+    nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 16px 0;
+    }
+    footer {
+      border-top: 1px solid #32425b;
+      padding-top: 16px;
+      font-size: 13px;
+      color: #bacce6;
+    }
+    footer b {
+      font-weight: 400;
+    }
+    #scale {
+      margin-left: 6px;
+    }
+  </style>
+  <main>
+    <header>
+      <div>
+        <small>DEADLOCK　/　CODEX PET　 V3</small>
+        <h1>Rem & Little Helper</h1>
+      </div>
+      <div>
+        <button id="lang">EN</button> <button id="back">切换底色</button
+        ><button id="scale">原始尺寸</button>
+      </div>
+    </header>
+    <section id="stage">
+      <div id="actor"></div>
+      <div id="label"></div>
+    </section>
+    <nav id="actions"></nav>
+    <footer>
+      <b>选择「跟随指针」后，在画面中移动鼠标或拖动手指。</b>
+      <div>
+        <button id="pause">暂停</button> <button id="step">下一帧</button>
+      </div>
+    </footer>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id),
+      actor = el("actor"),
+      stage = el("stage"),
+      zh = [
+        "待机",
+        "向右",
+        "向左",
+        "挥手",
+        "跳跃",
+        "沮丧",
+        "打盹",
+        "接枕头",
+        "检查",
+        "跟随指针",
+        "",
+        "向上",
+        "向下",
+        "右上",
+        "左上",
+        "右下",
+        "左下",
+      ];
+    const en = [
+      "Idle",
+      "Right",
+      "Left",
+      "Wave",
+      "Jump",
+      "Setback",
+      "Nap",
+      "Pillow toss",
+      "Review",
+      "Follow pointer",
+      "",
+      "Up",
+      "Down",
+      "Up right",
+      "Up left",
+      "Down right",
+      "Down left",
+    ];
+    let english = !navigator.language.startsWith("zh");
+    const tr = (cn, en) => (english ? en : cn);
+    function localize() {
+      document.documentElement.lang = tr("zh-CN", "en");
+      document.title =
+        "Rem & Little Helper · " + tr("动作预览", "Motion preview");
+      el("lang").textContent = tr("EN", "中文");
+      el("back").textContent = tr("切换底色", "Background");
+      el("step").textContent = tr("下一帧", "Step");
+      document.querySelector("footer b").textContent = tr(
+        "选择「跟随指针」后，在画面中移动鼠标或拖动手指。",
+        "Select Follow pointer, then move your mouse or drag on the stage.",
+      );
+      document
+        .querySelectorAll("nav button")
+        .forEach((b) => (b.textContent = tr(zh, en)[b.dataset.row]));
+      paint();
+    }
+    const speeds = [
+      [2010, 990, 1260, 2340],
+      null,
+      null,
+      [140, 140, 140, 280],
+      [175, 175, 175, 315],
+      [280, 280, 280, 380],
+      [225, 225, 225, 335],
+      [180, 180, 180, 280],
+      [225, 225, 225, 355],
+    ];
+    let row = 7,
+      i = 0,
+      playing = true,
+      timer,
+      normal = false;
+    function paint() {
+      clearTimeout(timer);
+      const gaze = row === 9,
+        r = gaze ? (i === 16 ? 0 : 9 + Math.floor(i / 8)) : row,
+        c = gaze ? (i === 16 ? 6 : i % 8) : i;
+      actor.style.backgroundPosition = -192 * c + "px " + -208 * r + "px";
+      el("label").textContent =
+        tr(zh, en)[row] +
+        "　" +
+        (gaze
+          ? i === 16
+            ? tr("正面", "Front")
+            : i * 22.5 + "°"
+          : i + 1 + " / 4");
+      el("pause").textContent = playing
+        ? tr("暂停", "Pause")
+        : tr("播放", "Play");
+      el("scale").textContent = normal
+        ? tr("放大预览", "Zoom in")
+        : tr("原始尺寸", "Actual size");
+      if (playing && !gaze)
+        timer = setTimeout(() => {
+          i = (i + 1) % 4;
+          paint();
+        }, speeds[row]?.[i] || 120);
+    }
+    const keys = [0, 3, 4, 5, 6, 7, 8, 9, 2, 1, 11, 12, 14, 13, 16, 15];
+    keys.forEach((k) => {
+      const b = document.createElement("button");
+      b.dataset.row = k;
+      b.onclick = () => {
+        row = k;
+        i = k === 9 ? 16 : 0;
+        playing =
+          !window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+          k === 9;
+        document
+          .querySelectorAll("nav button")
+          .forEach((v) => v.setAttribute("aria-pressed", v === b));
+        paint();
+      };
+      el("actions").append(b);
+    });
+    stage.onpointermove = (e) => {
+      if (row !== 9 || !playing) return;
+      const q = stage.getBoundingClientRect(),
+        x = e.clientX - q.left - q.width / 2,
+        y = e.clientY - q.top - q.height / 2;
+      i =
+        Math.hypot(x, y) < 18
+          ? 16
+          : (Math.round((Math.atan2(x, -y) * 8) / Math.PI) + 16) % 16;
+      paint();
+    };
+    el("scale").onclick = () => {
+      normal = !normal;
+      actor.style.transform = normal ? "none" : "scale(1.4)";
+      paint();
+    };
+    el("back").onclick = () => stage.classList.toggle("light");
+    el("pause").onclick = () => {
+      playing = !playing;
+      paint();
+    };
+    el("step").onclick = () => {
+      playing = false;
+      i = (i + 1) % (row === 9 ? 17 : 4);
+      paint();
+    };
+    el("lang").onclick = () => {
+      english = !english;
+      localize();
+    };
+    localize();
+    document.querySelector('[data-row="7"]').click();
+  </script>
+</html>

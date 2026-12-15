@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+# The installer checks the exact bytes, including line endings.
+pet.json -text whitespace=cr-at-eol
+*.webp binary
+*.gif binary

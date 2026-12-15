@@ -1,0 +1,7 @@
+@echo off
+setlocal DisableDelayedExpansion
+set "REM_SOURCE=%~dp0rem-little-helper"
+powershell.exe -NoLogo -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop';$base=if($env:CODEX_HOME){$env:CODEX_HOME}else{Join-Path $HOME '.codex'};$dir=Join-Path $base 'pets\rem-little-helper';$files=@('spritesheet.webp','pet.json');$sha=@('B810EA4C68FCEE6B2B6326F4EABEA601139FABE61E33C20E89B17BFE783C3311','1A437A3B91A70C17EFFCC01E33DCF0E19560849AA66EC5B0F8E664FA1E5880D3');function Test-RemFiles($root){foreach($i in 0,1){$p=Join-Path $root $files[$i];if(!(Test-Path -LiteralPath $p -PathType Leaf) -or [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash([IO.File]::ReadAllBytes($p))).Replace('-','') -ne $sha[$i]){return $false}};return $true};if(!(Test-RemFiles $env:REM_SOURCE)){throw 'Please extract the complete ZIP first.'};if(Test-Path -LiteralPath $dir){if(!(Test-RemFiles $dir)){throw 'The destination already exists. Nothing was overwritten.'};[Console]::WriteLine('Rem is already installed.')}else{[void][IO.Directory]::CreateDirectory($dir);foreach($f in $files){[IO.File]::Copy((Join-Path $env:REM_SOURCE $f),(Join-Path $dir $f),$false)};if(!(Test-RemFiles $dir)){throw 'File verification failed'};[Console]::WriteLine('Installed and verified: '+$dir)};[Console]::WriteLine('In Codex, refresh the Pets list and choose Rem & Little Helper.')"
+set "result=%ERRORLEVEL%"
+if not "%~1"=="--quiet" pause
+exit /b %result%
