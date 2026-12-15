@@ -1,5 +1,13 @@
 # Rendering notes · 渲染说明
 
+## HD motion · 高清跑动
+
+With the private inputs described below, run `python renderer/motion.py` from the repository root. [motion.py](motion.py) writes 32 sheets under `build/motion/` plus `build/turn.webp`. Place the 32 WebPs in `motion/` beside [Motion.html](../Motion.html) to preview your own build. The released player already includes these files.
+
+The heading starts at screen up, clockwise in 11.25° increments. Each 8 × 5 sheet has a 24-frame stride, eight acceleration cells and eight braking cells. Both ramps share a stationary endpoint. Each pose is rendered from geometry. The player follows the shortest turn in steps of one heading and keeps the gait phase across heading changes.
+
+按下文准备输入后，在仓库根目录执行 `python renderer/motion.py`。输出为 `build/motion/` 下的 32 张方向图集和 `build/turn.webp`。每张图集为 8 列 5 行，含 24 帧跑动、8 帧起步和 8 帧刹停，两段过渡共用站定姿态。按每 11.25° 一个方向，从正上方起顺时针排列。转向时沿较短路径逐档切换，保留当前步态相位。成品已包含图集，直接打开 Motion.html 即可体验。
+
 ## Rebuild the GIFs · 重建动图
 
 From the repository root, use Python 3.12 and Pillow. Supply a local TrueType or OpenType font that supports the chosen language. Only the shipped V3 sheet is needed.

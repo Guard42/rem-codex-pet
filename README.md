@@ -14,6 +14,24 @@ English · [简体中文](README.zh-CN.md)
 
 Rem has one job while Codex works. Keep the starry pillow in the air. Little Helper does most of the heavy lifting.
 
+## Run a full circle
+
+<div align="center">
+<img src="assets/turn.webp" width="320" alt="Rem and Little Helper accelerate, turn through 32 headings, then come to a stop.">
+</div>
+
+[Download the ZIP](https://github.com/Guard42/rem-codex-pet/releases/latest/download/Rem-Codex-Pet.zip), extract it and open **Motion.html**. Drag around the compass or hold the arrow keys. Release to brake. Pause and step to see the cap swing a little behind each stride.
+
+| Movement | Codex Desktop V3 | Offline HD player |
+| --- | ---: | ---: |
+| Headings | 8 | 32 |
+| Frames per stride cycle | 4 | 24 |
+| Start / brake | Client controlled | 8 + 8 frames |
+| Frame dimensions | 192 × 208 | 384 × 416 |
+| Timing | 120 ms per frame | 25 ms target per frame |
+
+**The HD player runs in your browser.** Codex Desktop 26.1212.2500.0 fixes the V3 row lengths and playback timing. The native update refines the outlines, stride and tail motion, and keeps Little Helper on the same side during turns. Only the offline player uses the extra frames. Playback depends on the device.
+
 ## A workday with Rem
 
 | When Codex… | Watch for… |
@@ -29,7 +47,7 @@ Drag the pair around and watch the nightcap, pocket watch and patch. Each direct
 
 [Download the ZIP](https://github.com/Guard42/rem-codex-pet/releases/latest/download/Rem-Codex-Pet.zip) and extract it completely. The pet runs from two files. You don't need Python, Steam or Deadlock.
 
-**Windows** · Double-click [Install-Rem.cmd](Install-Rem.cmd) to install V3. The script checks SHA-256 before and after copying, needs no administrator privileges and stops if an existing installation differs. It leaves your current selection alone.
+**Windows** · Double-click [Install-Rem.cmd](Install-Rem.cmd) to install V3. The script checks SHA-256 before and after copying, needs no administrator privileges and updates an unmodified v1.0.0 V3 installation and stops if it finds unfamiliar files in place of the originals. It leaves your current selection alone.
 
 **Manual installation on any platform** · Copy **one entire folder** from the extracted package to the pets directory. Use V2 if your client doesn't recognize V3.
 
@@ -51,7 +69,7 @@ Refresh **Settings → Pets** in Codex and choose **Rem & Little Helper** (or **
 
 ## Offline preview
 
-Open **[Preview.html](Preview.html)** in a browser **after extraction**. Keep it beside `rem-little-helper/` so it can load the sheet. Choose **Follow pointer** and move across the stage or drag a finger. The center resets both faces. Pause and step through a toss, switch the background or check the outlines at actual size.
+For the 32-direction player, keep [Motion.html](Motion.html) beside the `motion/` folder. For the native actions, open **[Preview.html](Preview.html)** in a browser **after extraction**. Keep it beside `rem-little-helper/` so it can load the sheet. Choose **Follow pointer** and move across the stage or drag a finger. The center resets both faces. Pause and step through a toss, switch the background or check the outlines at actual size.
 
 ## How it works
 
@@ -63,6 +81,6 @@ You can [rebuild the GIFs](renderer/README.md) with Pillow and the included V3 s
 
 ## Credits and rights
 
-Unofficial fan project. [MIT](LICENSE) covers the original code and documentation. **The sprite sheets, GIFs and character artwork are excluded.** Deadlock and its game art belong to Valve or the respective rights holders. See [artwork and licensing](NOTICE.md).
+Unofficial fan project. [MIT](LICENSE) covers the original code and documentation. **The sprite sheets, animated WebP, GIFs and character artwork are excluded.** Deadlock and its game art belong to Valve or the respective rights holders. See [artwork and licensing](NOTICE.md).
 
 Preview and packaging references · [Dooli](https://github.com/mylxsw/dooli-codex-pet) · [Hana2](https://github.com/initiatione/hana2-codex-pet) · [Codex Pets](https://github.com/senyo888/codex-pets)

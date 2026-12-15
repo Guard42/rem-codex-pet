@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Rem & Little Helper · Moonwalk</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #0b1323;
+      color: #f6ecd9;
+      margin: 0;
+      font:
+        16px/1.5 "Segoe UI",
+        "Microsoft YaHei",
+        sans-serif;
+      --gold: #ffd99a;
+      --ice: #a4e8ef;
+      --line: #35475e;
+    }
+    main {
+      margin: auto;
+      width: min(94%, 1000px);
+      padding: clamp(14px, 4vh, 44px) 0;
+    }
+    header,
+    footer,
+    .bar,
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      padding-bottom: 17px;
+      border-bottom: 1px solid var(--line);
+    }
+    h1 {
+      font:
+        normal clamp(25px, 5vw, 46px)/1.25 Georgia,
+        serif;
+      margin: 0;
+      letter-spacing: -0.04em;
+    }
+    i {
+      color: var(--gold);
+    }
+    small,
+    output {
+      font:
+        13px/1.6 Consolas,
+        monospace;
+      letter-spacing: 0.08em;
+      color: var(--ice);
+    }
+    a,
+    button {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #4a5970;
+      border-radius: 7px;
+      padding: 7px 15px;
+      background: #152238;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    button:hover,
+    a:hover,
+    button:focus-visible {
+      border-color: var(--gold);
+    }
+    button[aria-pressed="true"],
+    #go {
+      background: var(--gold);
+      color: #142034;
+      border-color: var(--gold);
+    }
+    #field {
+      display: grid;
+      place-items: center;
+      position: relative;
+      background: radial-gradient(
+        ellipse closest-side,
+        #354f76 0%,
+        #1a2c49 60%,
+        #0b1323 100%
+      );
+      cursor: crosshair;
+      isolation: isolate;
+      touch-action: none;
+      user-select: none;
+      padding: 20px 0;
+    }
+    svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+    canvas {
+      width: min(64vw, 43vh, 384px);
+      height: auto;
+
+      pointer-events: none;
+    }
+    .bar {
+      margin: 9px 0 16px;
+      border-top: 1px solid var(--line);
+      padding-top: 20px;
+    }
+    #angle {
+      color: var(--gold);
+      font-size: 18px;
+    }
+    #readout {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    footer {
+      color: #a8b8ce;
+      font-size: 14px;
+    }
+    #step:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    @media (max-width: 670px) {
+      .bar {
+        justify-content: center;
+      }
+      .actions {
+        justify-content: center;
+        gap: 6px;
+      }
+      a,
+      button {
+        padding: 6px 10px;
+        font-size: 14px;
+      }
+      #field {
+        padding: 40px 0;
+      }
+      header {
+        gap: 14px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <div>
+        <small>DEADLOCK　 /　 MOTION STUDY</small>
+        <h1>Rem <i>&amp;</i> Little Helper</h1>
+      </div>
+      <div class="actions">
+        <a href="Preview.html" id="back"></a><button id="lang"></button>
+      </div>
+    </header>
+    <section id="field">
+      <svg viewBox="0 0 900 480" aria-hidden="true">
+        <g id="stars"></g>
+        <ellipse
+          cx="450"
+          cy="415"
+          rx="145"
+          ry="15"
+          fill="#000b1e"
+          opacity=".42"
+        />
+        <circle
+          cx="450"
+          cy="240"
+          r="212"
+          fill="none"
+          stroke="#adcdea"
+          stroke-opacity=".22"
+          stroke-dasharray="1 6"
+        />
+        <g id="ticks"></g>
+        <g id="hand"><path fill="#ffd99a" d="M450 33l-6 -10 6 -14 6 14z" /></g>
+      </svg>
+      <canvas width="384" height="416" id="actor"></canvas>
+    </section>
+    <div class="bar">
+      <div id="readout">
+        <output id="angle"></output><output id="phase"></output>
+      </div>
+      <div class="actions">
+        <button id="auto"></button><button id="go"></button
+        ><button id="pause"></button><button id="step"></button>
+      </div>
+    </div>
+    <footer>
+      <span id="hint"></span><small>384 × 416　 /　 32 DIR　 /　 40 FPS</small>
+    </footer>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id),
+      ctx = el("actor").getContext("2d", { willReadFrequently: true }),
+      field = el("field");
+    let english = !navigator.language.startsWith("zh");
+    const tr = (cn, en) => (english ? en : cn);
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let heading = 14,
+      target = 14,
+      frame = 24,
+      mode = "idle",
+      moving = !reduce,
+      auto = !reduce,
+      paused = false,
+      clock = 0,
+      previous = 0,
+      cycle = 0;
+    for (let k = 0; k < 32; k++) {
+      el("ticks").innerHTML +=
+        '<path transform="rotate(' +
+        k * 11.25 +
+        ' 450 240)" stroke="' +
+        (k % 4 ? "#7391af" : "#efdaac") +
+        '" d="M450 28v' +
+        (k % 4 ? 7 : 14) +
+        '"/>';
+    }
+    for (let k = 1; k <= 86; k++) {
+      const x = ((k * 137.5) % 880) + 10,
+        y = ((k * k * 13.9) % 440) + 20;
+      if (Math.hypot(x - 450, y - 240) < 200) continue;
+      el("stars").innerHTML +=
+        '<path transform="translate(' +
+        x +
+        " " +
+        y +
+        ") scale(" +
+        (k % 7 === 0 ? 1.1 : 0.36) +
+        ')" fill="' +
+        (k % 3 ? "#b1d8f5" : "#ffd99a") +
+        '" opacity=".65" d="M0 -6Q0 0 5 0Q0 0 0 6Q0 0 -5 0Q0 0 0 -6"/>';
+    }
+    const wrap = (h) => (h + 32) % 32;
+    const cache = new Map();
+    function sheet(h) {
+      if (!cache.has(h)) {
+        const img = new Image();
+        img.src = "motion/" + String(h).padStart(2, "0") + ".webp";
+        const item = { img, ready: false };
+        cache.set(h, item);
+        img
+          .decode()
+          .then(() => {
+            item.ready = true;
+            if (h === heading) paint();
+          })
+          .catch(() => {
+            el("hint").textContent = tr(
+              "请完整解压 motion 文件夹。",
+              "Extract the complete motion folder.",
+            );
+          });
+      }
+      return cache.get(h);
+    }
+    function preload() {
+      const dir = wrap(target - heading) > 16 ? -1 : 1;
+      const keep = [0, 1, 2, 3, 4, -1, -2].map((i) => wrap(heading + dir * i));
+      for (const h of cache.keys()) if (!keep.includes(h)) cache.delete(h);
+      keep.forEach(sheet);
+    }
+    function paint() {
+      const item = sheet(heading);
+      if (item.ready) {
+        ctx.clearRect(0, 0, 384, 416);
+        ctx.drawImage(
+          item.img,
+          (frame % 8) * 384,
+          Math.floor(frame / 8) * 416,
+          384,
+          416,
+          0,
+          0,
+          384,
+          416,
+        );
+      }
+      el("hand").setAttribute(
+        "transform",
+        "rotate(" + heading * 11.25 + " 450 240)",
+      );
+      el("angle").textContent = heading * 11.25 + "°";
+      const labels = {
+        idle: tr("站定", "Rest"),
+        start: tr("起步", "Start"),
+        run: tr("跑动", "Run"),
+        brake: tr("刹停", "Brake"),
+      };
+      el("phase").textContent =
+        labels[mode] +
+        (mode === "idle"
+          ? ""
+          : "  " +
+            (mode === "run" ? frame + 1 : (frame % 8) + 1) +
+            " / " +
+            (mode === "run" ? 24 : 8));
+    }
+    function controls() {
+      document.documentElement.lang = tr("zh-CN", "en");
+      el("lang").textContent = tr("EN", "中文");
+      el("back").textContent = tr("原生动作", "V3 preview");
+      el("auto").textContent = tr("自动转向", "Orbit");
+      el("auto").setAttribute("aria-pressed", auto);
+      el("go").textContent = moving ? tr("刹停", "Brake") : tr("起跑", "Run");
+      el("pause").textContent = paused
+        ? tr("继续", "Resume")
+        : tr("暂停", "Pause");
+      el("step").textContent = tr("下一帧", "Step");
+      el("step").disabled = !paused;
+      el("hint").textContent = tr(
+        "在画面上按住并拖动，或使用方向键控制朝向。松开后减速停下。",
+        "Hold and drag on the stage or use arrow keys to steer. Release to stop.",
+      );
+      paint();
+    }
+    function tick() {
+      if (auto && mode === "run" && moving && ++cycle % 6 === 0)
+        target = wrap(target + 1);
+      if (heading !== target) {
+        const next = wrap(heading + (wrap(target - heading) > 16 ? -1 : 1));
+        if (sheet(next).ready) {
+          heading = next;
+          preload();
+        }
+      }
+      if (mode === "idle") {
+        if (moving) {
+          mode = "start";
+          frame = 24;
+        }
+      } else if (mode === "start") {
+        if (!moving) {
+          mode = "brake";
+          frame = 63 - frame;
+        } else if (++frame === 32) {
+          mode = "run";
+          frame = 0;
+        }
+      } else if (mode === "run") {
+        if (!moving && frame === 0) {
+          mode = "brake";
+          frame = 32;
+        } else frame = (frame + 1) % 24;
+      } else if (moving) {
+        mode = "start";
+        frame = 63 - frame;
+      } else if (frame === 39) {
+        mode = "idle";
+        frame = 24;
+      } else frame++;
+      paint();
+    }
+    function loop(t) {
+      if (!paused && sheet(heading).ready) {
+        clock += Math.min(t - previous, 125);
+        while (clock >= 25) {
+          tick();
+          clock -= 25;
+        }
+      }
+      previous = t;
+      requestAnimationFrame(loop);
+    }
+    function steer(x, y) {
+      if (Math.hypot(x, y) < 0.1) return;
+      target = wrap(Math.round((Math.atan2(x, -y) * 16) / Math.PI));
+      auto = false;
+      moving = true;
+      paused = false;
+      preload();
+      controls();
+    }
+    function point(e) {
+      const r = field.getBoundingClientRect();
+      steer(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2);
+    }
+    field.onpointerdown = (e) => {
+      field.setPointerCapture(e.pointerId);
+      point(e);
+    };
+    field.onpointermove = (e) => {
+      if (field.hasPointerCapture(e.pointerId)) point(e);
+    };
+    function stop() {
+      moving = false;
+      auto = false;
+      controls();
+    }
+    field.onlostpointercapture = stop;
+    const arrows = new Set();
+    function keys(e) {
+      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key))
+        return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (e.type === "keydown") arrows.add(e.key);
+      else arrows.delete(e.key);
+      if (!arrows.size) {
+        stop();
+        return;
+      }
+      steer(
+        arrows.has("ArrowRight") - arrows.has("ArrowLeft"),
+        arrows.has("ArrowDown") - arrows.has("ArrowUp"),
+      );
+    }
+    window.onkeydown = window.onkeyup = keys;
+    window.onblur = () => {
+      if (arrows.size) {
+        arrows.clear();
+        stop();
+      }
+    };
+    el("auto").onclick = () => {
+      auto = !auto;
+      moving = true;
+      paused = false;
+      controls();
+    };
+    el("go").onclick = () => {
+      moving = !moving;
+      paused = false;
+      if (!moving) auto = false;
+      controls();
+    };
+    el("pause").onclick = () => {
+      paused = !paused;
+      controls();
+    };
+    el("step").onclick = () => {
+      if (mode === "idle") moving = true;
+      tick();
+      controls();
+    };
+    el("lang").onclick = () => {
+      english = !english;
+      controls();
+    };
+    preload();
+    controls();
+    requestAnimationFrame(loop);
+  </script>
+</html>

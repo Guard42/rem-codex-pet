@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image
 from render import Scene, mesh, pitch, roll, rot, yaw
 
-S = 3
+S = 4
 K = 2.18
 
 
@@ -51,13 +51,11 @@ def rem(
             if name == "body":
                 t = (x < -10) & (z < 23) & (abs(y) < 5)
                 a = np.maximum(0, -x[t] - 10) / 68
-                side = -1 if 0 <= turn <= 90 or turn < -90 else 1
-                r = min(abs(turn), 180 - abs(turn)) / 90
-                p[t, 0] = -10 - (19 + 4 * r) * a
-                p[t, 1] += side * (
-                    (29 + tail) * (1 - r) * a + 6 * np.sin(a * 3.4) * (1 - r)
-                )
-                p[t, 2] += (-10 + 12 * r) * np.sin(a * 3.5) + (
+                side = -np.cos(np.deg2rad(turn))
+                r = abs(np.sin(np.deg2rad(turn)))
+                p[t, 0] = -10 - (18 + 3 * r) * a
+                p[t, 1] += side * ((20 + tail) * a + 5 * np.sin(a * 3.4))
+                p[t, 2] += (-9 + 11 * r) * np.sin(a * 3.5) + (
                     4 + tail * 1.6 + 14 * r
                 ) * a * a
                 for h, sg in enumerate([-1, 1]):
@@ -170,23 +168,30 @@ def pillow(s, X=83, Y=151, scale=1.55, turn=0, nod=0, tilt=0, depth=48):
     s.obj("pillow", p, scale * S, X * S, Y * S, depth * S)
 
 
-def finish(s):
+def finish(s, scale=1):
     im = s.img
     mask = im[:, :, 3]
     fg = mask > 0
     eye = (im[:, :, 1] == 255) & (im[:, :, 2] >= 250) & (im[:, :, 0] >= 126)
     rgb = im[:, :, :3].astype(np.float32)
-    bloom = cv2.GaussianBlur(eye.astype("float32"), (0, 0), S * 2.5)
-    rgb += bloom[:, :, None] * np.float32([28, 89, 106])
-    rim = cv2.dilate(
-        mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * S + 1, 2 * S + 1))
-    )
+    bloom = cv2.GaussianBlur(eye.astype("float32"), (0, 0), S * 2.2)
+    rgb += bloom[:, :, None] * np.float32([24, 77, 98])
+    rim = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7)))
     rgb[~fg] = [38, 49, 80]
     inner = cv2.erode(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
     edge = (mask - inner).astype(np.float32) / 255.0
     rgb += edge[:, :, None] * np.float32([46, 70, 96])
     soft = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)))
     rgb[(soft > 0) & (rim == 0)] = [156, 193, 246]
-    rim = np.maximum(rim, np.uint8(soft * 0.26))
+    rim = np.maximum(rim, np.uint8(soft * 0.32))
     col = np.dstack((rgb.clip(0, 255).astype("uint8"), rim))
-    return Image.fromarray(col).resize((192, 208), Image.Resampling.LANCZOS)
+    image = Image.fromarray(col).resize(
+        (192 * scale, 208 * scale), Image.Resampling.LANCZOS
+    )
+    # Sharpen interior details only. Keep the alpha edge soft at desktop size.
+    rgba = np.array(image)
+    color = rgba[:, :, :3]
+    smooth = cv2.GaussianBlur(color, (0, 0), 0.76 * scale)
+    interior = cv2.erode(rgba[:, :, 3], np.ones((3, 3), np.uint8)) == 255
+    color[interior] = cv2.addWeighted(color, 1.38, smooth, -0.38, 0)[interior]
+    return Image.fromarray(rgba)

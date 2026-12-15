@@ -1,5 +1,6 @@
 """Build both WebP sheets in build/ without changing the installed packages."""
 
+from math import cos, pi, sin
 from pathlib import Path
 
 import numpy as np
@@ -7,49 +8,56 @@ from animate import finish, helper, init, rem
 from PIL import Image
 from poses import make
 
+# Clockwise from screen up. V3 keeps only four phases of each cardinal/diagonal run.
+HEADINGS = {11: 0, 13: 4, 1: 8, 15: 12, 12: 16, 16: 20, 2: 24, 14: 28}
 
-def walk(r, i):
+
+def gait(heading, phase, effort=1, scale=1):
     s = init()
-    turn = [72, -72, 180, 0, 137, -137, 40, -40][
-        [1, 2, 11, 12, 13, 14, 15, 16].index(r)
-    ]
-    side = np.sign(turn)
-    rear = abs(turn) > 90
-    front = turn in (180, 0)
-    stride = [0.09, 1, -0.09, -1][i]
-    rise = [0, 5, 0, 5][i]
-    tuck = [1, 0, -1, 0][i]
-    X = 83 if front else (96 + side * (24 if rear else (18 if abs(turn) > 60 else 14)))
+    theta = (16 - heading) * pi / 16
+    turn = 180 - heading * 11.25
+    side = sin(theta)
+    t = phase * 2 * pi
+    stride = sin(t + 0.18) * effort
+    tuck = cos(t) * effort
+    rise = 5.5 * sin(t) ** 2 * effort
+    swing = sin(t - 0.44) * effort
+    # Keep both centers continuous, including while crossing the 0/360 seam.
     rem(
         s,
-        X=X,
-        Y=190,
+        X=84 - effort * 3 * side,
+        Y=192 - 2 * effort,
         turn=turn,
-        look=(0 if front else -side * 6),
-        nod=10 + rise * 0.85,
-        bend=12 + rise * 0.5,
-        tilt=3 * tuck,
-        legs=(47 * stride, -47 * stride),
+        look=-9 * side * effort,
+        nod=9 * effort + rise * 0.72,
+        bend=10 * effort + rise * 0.42,
+        tilt=2.4 * tuck,
+        legs=(42 * stride, -42 * stride),
         lift=(max(0, tuck) * 6, max(0, -tuck) * 6),
-        reach=(-62 * stride, 62 * stride),
-        arms=(-36, -36),
-        elbow=(12, 12),
+        reach=(-52 * stride, 52 * stride),
+        arms=(-47 + 10 * effort,) * 2,
+        elbow=(14 * effort,) * 2,
         drop=-rise,
-        tail=2 * tuck,
-        ear=2 + rise,
-        cap=16 * stride,
+        tail=3 * swing,
+        ear=effort * (4 - 4 * cos(2 * t - 0.7)),
+        cap=14 * swing,
     )
     helper(
         s,
-        X=(152 if front else 96 - side * (65 - 2 * stride)),
-        Y=195,
-        turn=turn if front else turn - side * 10,
-        tilt=-side * 6 + 5 * tuck,
+        X=151 + effort * (1 - 2 * side) + 1.3 * swing,
+        Y=192 + 2 * effort,
+        turn=turn - 12 * side,
+        nod=4 * swing,
+        tilt=-side * 5 * effort + 4 * tuck,
         feet=2 * stride,
-        hop=[9, 1, 13, 0][i],
-        size=3.57,
+        hop=(10 + 2 * cos(t)) * cos(t - 0.26) ** 2 * effort,
+        size=3.65,
     )
-    return finish(s)
+    return finish(s, scale)
+
+
+def walk(r, i):
+    return gait(HEADINGS[r], i / 4)
 
 
 def crop(im, r, i):

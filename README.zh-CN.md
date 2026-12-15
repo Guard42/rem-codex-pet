@@ -14,6 +14,24 @@
 
 Codex 写代码的时候，Rem 也有一件正事要忙。它得让星纹枕头一直留在空中。好在每次快要落地时，小帮手都能赶上。
 
+## 带 Rem 跑一圈
+
+<div align="center">
+<img src="assets/turn.webp" width="320" alt="Rem 带着小帮手起步，连续转过 32 个方向，再减速停下。">
+</div>
+
+[下载并完整解压安装包](https://github.com/Guard42/rem-codex-pet/releases/latest/download/Rem-Codex-Pet.zip)，用浏览器打开 **Motion.html**。按住画面绕圈拖动，或按方向键转向，松开后减速停下。暂停后逐帧查看，能看到睡帽比脚步慢半拍。
+
+| 移动效果 | Codex 原生 V3 | 离线高清播放器 |
+| --- | ---: | ---: |
+| 跑动方向 | 8 | 32 |
+| 每个跑步周期 | 4 帧 | 24 帧 |
+| 起步 / 刹停 | 客户端控制 | 各 8 帧 |
+| 单帧尺寸 | 192 × 208 | 384 × 416 |
+| 帧间隔 | 120 毫秒 | 目标 25 毫秒 |
+
+**高清版在浏览器中独立运行。** Codex 桌面端 26.1212.2500.0 固定了原生 V3 每行的帧数和播放速度。新版原生宠物优化了轮廓、步幅和尾巴摆动，小帮手转向时也不再突然换边。额外的跑动和过渡帧仅在离线播放器中使用，实际帧率取决于设备。
+
 ## 两只小家伙的工作日
 
 | Codex 的状态 | 桌面上的小动作 |
@@ -29,7 +47,7 @@ Codex 写代码的时候，Rem 也有一件正事要忙。它得让星纹枕头�
 
 [下载 ZIP 安装包](https://github.com/Guard42/rem-codex-pet/releases/latest/download/Rem-Codex-Pet.zip) 并完整解压。运行宠物只需要两个文件，无需安装 Python、Steam 或《Deadlock》。
 
-**Windows 快速安装** · 双击 [Install-Rem.cmd](Install-Rem.cmd) 安装 V3。脚本会在复制前后校验 SHA-256，无需管理员权限。已有文件与安装包不同时，脚本会停止，保留原文件和当前宠物选择。
+**Windows 快速安装** · 双击 [Install-Rem.cmd](Install-Rem.cmd) 安装 V3。脚本会在复制前后校验 SHA-256，无需管理员权限。可直接升级未修改过的 v1.0.0 原生 V3。发现无法识别的旧文件时，脚本会停止并保留原文件。当前宠物选择不变。
 
 **各平台手动安装** · 从下表选一个版本，将对应文件夹整个复制到宠物目录。优先使用 V3，旧版客户端无法识别时再选 V2。
 
@@ -51,7 +69,7 @@ pets/
 
 ## 离线预览
 
-**解压后**用浏览器打开 [Preview.html](Preview.html)，保留同级的 `rem-little-helper/` 文件夹。选择 **跟随指针**，在画面里移动鼠标或拖动手指。回到画面中央时，两只都会看向正前方。想看清小帮手接住枕头的瞬间，可以暂停后逐帧查看，也可以切换深浅底色或原始尺寸。
+高清转向预览需要保留 [Motion.html](Motion.html) 同级的 `motion/` 文件夹。要查看原生动作，**解压后**用浏览器打开 [Preview.html](Preview.html)，保留同级的 `rem-little-helper/` 文件夹。选择 **跟随指针**，在画面里移动鼠标或拖动手指。回到画面中央时，两只都会看向正前方。想看清小帮手接住枕头的瞬间，可以暂停后逐帧查看，也可以切换深浅底色或原始尺寸。
 
 ## 技术实现
 
@@ -63,6 +81,6 @@ pets/
 
 ## 致谢与授权
 
-本项目为非官方同人作品。[MIT 许可证](LICENSE) 适用于原创代码和文档。**精灵图、GIF 与角色美术不在 MIT 授权范围内。**《Deadlock》及相关游戏美术归 Valve 或相应权利人所有，详见[美术与授权说明](NOTICE.md)。
+本项目为非官方同人作品。[MIT 许可证](LICENSE) 适用于原创代码和文档。**精灵图、WebP 动图、GIF 与角色美术不在 MIT 授权范围内。**《Deadlock》及相关游戏美术归 Valve 或相应权利人所有，详见[美术与授权说明](NOTICE.md)。
 
 预览与安装设计参考了 [Dooli](https://github.com/mylxsw/dooli-codex-pet)、[Hana2](https://github.com/initiatione/hana2-codex-pet) 和 [Codex Pets](https://github.com/senyo888/codex-pets)。
